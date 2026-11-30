@@ -6,8 +6,8 @@ cabrera-sheet = load-spreadsheet("https://docs.google.com/spreadsheets/d/1Cw8D6Z
 
 hit-table = load-table: 
   id,            # identifier column
-  year,          # year of game (2020, 2021, 2022, or 2023)
   game-date,     # full date of game
+  year,          # year of game (2020, 2021, 2022, or 2023)
   other-team,    # abbreviated name of other team (e.g. NYY, TOR, etc)
   pitch-type,    # type of pitch (e.g. - fastball, cutter, etc)
   pitch-speed,   # speed of the pitch
