@@ -25,10 +25,21 @@ motown-table =
     source: motown-sheet.sheet-by-name("motown-hits", true)
 end
 
-fun g(x): 19.283 - (3.538 * log(x)) end
+# Complete these function definitions using your best visual fits in Desmos
 
-bar-chart(motown-table, "wrote-it")
-bar-chart(motown-table, "is-og")
-box-plot(motown-table, "times-covered")
-pie-chart(motown-table, "writers")
-box-plot(motown-table, "weeks")
+fun exponential-motown(x):  (... * expt(..., (~1 * x))) + ... end
+
+fun logarithmic-motown(x): ... - (... * log(x)) end
+
+# Define a transformation function g(r), 
+# which takes the log of a row's pc-gdp column
+
+# g :: Row -> Number
+# Consumes a Row for a country, and produces the log of the pc-gdp
+fun g(r): log(r["rank"]) end
+
+# build a new table, adding a column by transforming pc-gdp-in-thousands
+motown-transformed = build-column(motown-table, "log(rank)", g)
+
+# Use what you learn from running linear regression on motown-transformed to define a new logarithmic function
+fun motown(x): ... - (... * log(x)) end
