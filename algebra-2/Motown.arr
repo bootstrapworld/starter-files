@@ -2,7 +2,7 @@ use context url-file("https://raw.githubusercontent.com/bootstrapworld/starter-f
 
 
 #########################################################
-# Load your spreadsheet and define your table
+# This dataset includes the 50 Motown Hits that stayed on the charts for the longest number of weeks
 
 motown-sheet = load-spreadsheet(
 "https://docs.google.com/spreadsheets/d/1GuOyqPsYBuRuI66h3LvLxNpaaF3lRBW1mhj-cToqu2o/")
@@ -20,7 +20,7 @@ motown-table =
     peak-position,  # highest rank achieved on the chart
     is-og,          # this is the original recording
     wrote-it,       # the performer helped write the song
-    covers,         # how many times has a cover been recorded since the hit
+    times-covered,  # how many times a cover of this song has been recorded since the hit
     writers         # song-writing team credit
     source: motown-sheet.sheet-by-name("motown-hits", true)
 end
@@ -29,6 +29,6 @@ fun g(x): 19.283 - (3.538 * log(x)) end
 
 bar-chart(motown-table, "wrote-it")
 bar-chart(motown-table, "is-og")
-box-plot(motown-table, "covers")
+box-plot(motown-table, "times-covered")
 pie-chart(motown-table, "writers")
 box-plot(motown-table, "weeks")
