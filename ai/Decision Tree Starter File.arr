@@ -100,6 +100,8 @@ tree-q1 = build-tree(training, [list: "pounds"], "species", 1)
 
 tree-c2 = build-tree(training, [list: "tail"], "species", 2)
 tree-q2 = build-tree(training, [list: "pounds"], "species", 2)
+
+tree-any1 = build-tree(training, [list: "sex", "tail", "mammal", "swims", "pounds"], "species", 1)
 tree-any2 = build-tree(training, [list: "sex", "tail", "mammal", "swims", "pounds"], "species", 2)
 
 tree-q3 = build-tree(training, [list: "pounds"], "species", 3)
