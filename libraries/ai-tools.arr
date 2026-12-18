@@ -206,9 +206,28 @@ fun normalize-text-table(t :: Table, col :: String) -> Table:
     )
 end
 
+END-TOKEN = "<end>"
+
+# massage-string lowercases, drops punctuation, and turns the end of every
+# sentence (. ! ?) into a single END-TOKEN word, so that language models can
+# learn where text stops. A literal END-TOKEN in the text is recognized too.
 fun massage-string(w :: String) -> String block:
-  lowercase-chars = string-explode(string-to-lower(w)).map(replace-newlines)
-  fold({(a, b): a + b }, '', lowercase-chars.filter(is-non-punct))
+  chars = string-explode(string-replace(string-to-lower(w), END-TOKEN, " . ")).map(replace-newlines)
+  spaced = chars.map({(c): if (c == ".") or (c == "!") or (c == "?"): " " + END-TOKEN + " " else: c end})
+  kept = spaced.filter({(c): (c == (" " + END-TOKEN + " ")) or is-non-punct(c)})
+  words = string-split-all(fold({(a, b): a + b}, '', kept), " ").filter(is-non-empty-string)
+  # collapse repeats, like the three dots of an ellipsis
+  fun collapse(ws):
+    cases (List) ws:
+      | empty => empty
+      | link(f, r) =>
+        cases (List) r:
+          | empty => ws
+          | link(g, _) => if (f == END-TOKEN) and (g == END-TOKEN): collapse(r) else: link(f, collapse(r)) end
+        end
+    end
+  end
+  collapse(words).join-str(" ")
 end
 
 
@@ -1163,6 +1182,12 @@ end
 ### N-GRAMS ##################################
 MAX-GRAM-SIZE = 7
 
+# A corpus containing sentence ends also starts with one, so that the model
+# learns which words begin a sentence.
+fun with-start(words :: List<String>) -> List<String>:
+  if words.member(END-TOKEN): link(END-TOKEN, words) else: words end
+end
+
 fun generate-ngrams(corpus :: String, n :: Number) block:
   doc: "Consumes a string and N, and produces a list of records with N-grams and their counts."
 
@@ -1170,8 +1195,8 @@ fun generate-ngrams(corpus :: String, n :: Number) block:
     raise(Err.message-exception("I have been programmed not to make n-grams larger than " + to-string(MAX-GRAM-SIZE)))
   end
 
-  words = string-split-all(massage-string(corpus), " ")
-    .filter(is-non-empty-string)
+  words = with-start(string-split-all(massage-string(corpus), " ")
+      .filter(is-non-empty-string))
 
   fun join-words(w-list):
     for fold(acc from "", w from w-list):
@@ -1209,8 +1234,8 @@ end
 
 fun n-grams(corpus-str :: String) -> Table:
   doc: "Precomputes all n-gram tables and combines them into one table with a 'size' column."
-  word-count = string-split-all(massage-string(corpus-str), " ")
-    .filter(is-non-empty-string)
+  word-count = with-start(string-split-all(massage-string(corpus-str), " ")
+      .filter(is-non-empty-string))
     .length()
 
   # a corpus shorter than MAX-GRAM-SIZE can only supply n-grams up to its own length
@@ -1417,11 +1442,47 @@ fun choose-suggestion(model :: Table, input :: String, heat :: Number) -> String
   end
 end
 
-# append one generated word; choose-suggestion reduces the input to the last
-# few tokens itself, so just pass the whole string through.
+# Text generation stops when the model chooses END-TOKEN. As a safety net
+# (real LLMs have one too), it also stops after a maximum number of words:
+# a short limit for models that know where sentences end, and a longer one
+# for models trained on text without any punctuation.
+MAX-SENTENCE-WORDS = 100
+MAX-UNPUNCTUATED-WORDS = 200
+
+# does this model know where text ends?
+fun has-end(model :: Table) -> Boolean:
+  model.filter({(r): r["next-word"] == END-TOKEN}).length() > 0
+end
+
+fun max-words(model :: Table) -> Number:
+  if has-end(model): MAX-SENTENCE-WORDS else: MAX-UNPUNCTUATED-WORDS end
+end
+
+# append one generated word. Text is generated from the start of a sentence, so
+# the model is shown an END-TOKEN before the text so far (choose-suggestion
+# reduces the input to the last few tokens itself). A sentence can't end before
+# it has begun, so if the very first word chosen is END-TOKEN, choose again.
 fun add-next-word(model :: Table, input :: String, heat :: Number) -> String:
-  word = choose-suggestion(model, input, heat)
+  context = if has-end(model): (END-TOKEN + " " + input) else: input end
+  fun choose(tries):
+    word = choose-suggestion(model, context, heat)
+    if (word == END-TOKEN) and (input == "") and (tries > 0): choose(tries - 1) else: word end
+  end
+  word = choose(50)
   if input == "": word else: input + " " + word end
+end
+
+fun finished(model :: Table, txt :: String) -> Boolean:
+  words = string-split-all(txt, " ").filter(is-non-empty-string)
+  (words.length() >= max-words(model)) or words.member(END-TOKEN)
+end
+
+# remove the END-TOKEN, and mark where the text stopped with a period
+fun tidy-text(txt :: String) -> String:
+  if string-contains(txt, " " + END-TOKEN):
+    string-replace(txt, " " + END-TOKEN, ".")
+  else: string-replace(txt, END-TOKEN, "")
+  end
 end
 
 fun draw-lines(txt):
@@ -1430,7 +1491,7 @@ fun draw-lines(txt):
       square(25, "solid", "transparent"))
   end
 
-  words = string-split-all(txt, " ")
+  words = string-split-all(tidy-text(txt), " ")
   fun build-lines(remaining, current-line):
     cases (List) remaining:
       | empty =>
@@ -1454,17 +1515,30 @@ fun draw-lines(txt):
   above-align-list("left", build-lines(words, ""))
 end
 
-fun generate-text(model :: Table, heat :: Number) block:
+fun generate-sentence(model :: Table, heat :: Number) -> String block:
+  doc: "Consumes a stat-lang-model and a heat between 0 and 100, and produces new text one word at a time, stopping when the model chooses to end (or at a maximum length)."
   check-stat-model(model)
   check-heat(heat)
-  reactor:
+  fun go(txt):
+    if finished(model, txt): tidy-text(txt) else: go(add-next-word(model, txt, heat)) end
+  end
+  go("")
+end
+
+fun generate-text(model :: Table, heat :: Number) block:
+  doc: "Like generate-sentence, but opens a window where you can watch the text appear one word at a time. Produces the finished text when the window is closed."
+  check-stat-model(model)
+  check-heat(heat)
+  final = reactor:
     init: "",
     to-draw: draw-lines,
     on-tick: lam(i): add-next-word(model, i, heat) end,
+    stop-when: lam(i): finished(model, i) end,
     seconds-per-tick: 0.1
   end
     .interact()
     .get-value()
+  tidy-text(final)
 end
 
 #|

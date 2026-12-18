@@ -154,15 +154,17 @@ bags = add-bag-cols(norm-texts, "DOC")
 
 # corpus-of :: String -> String
 # consumes an element, and produces all of the flavor text from that element's
-# creatures, in lowercase and without punctuation
+# creatures, in lowercase. Keep the punctuation: the model learns where
+# sentences end from the periods!
 fun corpus-of(element):
   docs = texts.filter({(r): r["ELEMENT"] == element}).column("DOC")
-  lowercase(remove-punct(docs.join-str(" ")))
+  lowercase(docs.join-str(" "))
 end
 
 fire-model = stat-lang-model(corpus-of("fire"))
 all-model  = stat-lang-model(
-  lowercase(remove-punct(texts.column("DOC").join-str(" "))))
+  lowercase(texts.column("DOC").join-str(" ")))
 
 # completions(fire-model, "it")
-# generate-text(fire-model, 1)
+# generate-sentence(fire-model, 50)
+# generate-text(fire-model, 50)

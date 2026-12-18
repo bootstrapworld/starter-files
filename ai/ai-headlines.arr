@@ -154,15 +154,17 @@ bags = add-bag-cols(norm-texts, "DOC")
 
 # corpus-of :: String -> String
 # consumes a section, and produces all of the headline and subhead from that section's
-# headlines, in lowercase and without punctuation
+# headlines, in lowercase. Keep the punctuation: the model learns where
+# sentences end from the periods!
 fun corpus-of(section):
   docs = headline-texts.filter({(r): r["SECTION"] == section}).column("DOC")
-  lowercase(remove-punct(docs.join-str(" ")))
+  lowercase(docs.join-str(" "))
 end
 
 sports-model = stat-lang-model(corpus-of("sports"))
 all-model  = stat-lang-model(
-  lowercase(remove-punct(headline-texts.column("DOC").join-str(" "))))
+  lowercase(headline-texts.column("DOC").join-str(" ")))
 
 # completions(sports-model, "the")
-# generate-text(sports-model, 1)
+# generate-sentence(sports-model, 50)
+# generate-text(sports-model, 50)

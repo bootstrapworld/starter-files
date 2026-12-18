@@ -154,15 +154,17 @@ bags = add-bag-cols(norm-texts, "DOC")
 
 # corpus-of :: String -> String
 # consumes a genre, and produces all of the lyrics from that genre's
-# songs, in lowercase and without punctuation
+# songs, in lowercase. Keep the punctuation: the model learns where
+# sentences end from the periods!
 fun corpus-of(genre):
   docs = lyrics.filter({(r): r["GENRE"] == genre}).column("DOC")
-  lowercase(remove-punct(docs.join-str(" ")))
+  lowercase(docs.join-str(" "))
 end
 
 rock-model = stat-lang-model(corpus-of("rock"))
 all-model  = stat-lang-model(
-  lowercase(remove-punct(lyrics.column("DOC").join-str(" "))))
+  lowercase(lyrics.column("DOC").join-str(" ")))
 
 # completions(rock-model, "the")
-# generate-text(rock-model, 1)
+# generate-sentence(rock-model, 50)
+# generate-text(rock-model, 50)

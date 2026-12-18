@@ -154,15 +154,17 @@ bags = add-bag-cols(norm-texts, "DOC")
 
 # corpus-of :: String -> String
 # consumes a species, and produces all of the adoption bio from that species's
-# animals, in lowercase and without punctuation
+# animals, in lowercase. Keep the punctuation: the model learns where
+# sentences end from the periods!
 fun corpus-of(species):
   docs = bios.filter({(r): r["SPECIES"] == species}).column("DOC")
-  lowercase(remove-punct(docs.join-str(" ")))
+  lowercase(docs.join-str(" "))
 end
 
 dog-model = stat-lang-model(corpus-of("dog"))
 all-model  = stat-lang-model(
-  lowercase(remove-punct(bios.column("DOC").join-str(" "))))
+  lowercase(bios.column("DOC").join-str(" ")))
 
 # completions(dog-model, "a")
-# generate-text(dog-model, 1)
+# generate-sentence(dog-model, 50)
+# generate-text(dog-model, 50)
