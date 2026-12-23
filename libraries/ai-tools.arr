@@ -397,8 +397,9 @@ end
 
 # build a centroid for every row w/this tag, then use that find similar images
 # be sure to remove the centroid when finished
-fun search-by-tag(t, tags :: List<String>) block:
+fun search-by-tag(t, tag-str :: String) block:
   cols = get-unrestricted-cols(t.row-n(0))
+  tags = string-split-all(tag-str, ",").map(string-trim)
 
   # For each tag: build its centroid, score every row by angle-similarity,
   # and accumulate into a running "score" column.
