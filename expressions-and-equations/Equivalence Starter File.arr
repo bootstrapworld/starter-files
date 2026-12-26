@@ -21,7 +21,7 @@ C3 = square(20 * 20, "solid", "deeppink")
 #Question 5:
 D1 = rectangle(48, 72, "solid", "blue")
 D2 = rectangle(72, 48, "solid", "blue")
-D3 = scale(8, rectangle(6, 9, "solid", "blue"))
+D3 = scale(8, rectangle(9, 6, "solid", "blue"))
 D4 = rotate(90, D1)
 
 #Question 6:
